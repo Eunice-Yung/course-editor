@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>點滿課程文案產生器</title>
+  <style>
+    :root{
+      --bg:#f4fcfe;
+      --panel:#ffffff;
+      --ink:#17343a;
+      --muted:#5f7780;
+      --line:#cceff5;
+      --accent:#0CC0DF;
+      --accent-2:#66d9ec;
+      --danger:#b24335;
+      --ok:#2f6f4e;
+      --shadow:0 10px 30px rgba(12,192,223,.14);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;
+      background:linear-gradient(180deg,#f4fcfe 0%,#e7f9fc 100%);
+      color:var(--ink);
+      line-height:1.65;
+    }
+    header{
+      padding:26px 28px 14px;
+      border-bottom:1px solid var(--line);
+      background:rgba(255,255,255,.9);
+      position:sticky;
+      top:0;
+      z-index:20;
+      backdrop-filter: blur(10px);
+    }
+    h1{margin:0;font-size:24px;letter-spacing:.04em}
+    header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+    main{
+      display:grid;
+      grid-template-columns:minmax(360px, 520px) minmax(420px, 1fr);
+      gap:22px;
+      padding:22px;
+      max-width:1480px;
+      margin:auto;
+    }
+    .panel{
+      background:rgba(255,255,255,.96);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel-head{
+      padding:18px 20px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .panel-head h2{margin:0;font-size:18px}
+    .panel-body{padding:18px 20px}
+    details{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#ffffff;
+      margin:0 0 14px;
+      overflow:hidden;
+    }
+    summary{
+      cursor:pointer;
+      padding:13px 15px;
+      font-weight:700;
+      color:#17343a;
+      background:#e7f9fc;
+      user-select:none;
+    }
+    .section{padding:15px}
+    label{display:block;font-weight:650;margin:13px 0 6px;font-size:14px}
+    input[type="text"], input[type="number"], input[type="url"], input[type="date"], select, textarea{
+      width:100%;
+      border:1px solid #a6e8f2;
+      border-radius:12px;
+      padding:10px 12px;
+      font:inherit;
+      background:#fff;
+      color:var(--ink);
+      outline:none;
+    }
+    textarea{min-height:92px;resize:vertical}
+    input:focus, select:focus, textarea:focus{
+      border-color:var(--accent);
+      box-shadow:0 0 0 3px rgba(12,192,223,.18);
+    }
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    .grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+    .checks{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+    .chip{
+      display:inline-flex;align-items:center;gap:6px;
+      border:1px solid #a6e8f2;border-radius:999px;
+      padding:7px 10px;background:#fff;font-size:14px;cursor:pointer;
+    }
+    .chip input{margin:0}
+    .chip.disabled{opacity:.45;cursor:not-allowed}
+    .small{font-size:13px;color:var(--muted)}
+    .help{font-size:13px;color:var(--muted);margin-top:6px}
+    .warning{
+      display:none;
+      background:#fff1ed;
+      color:var(--danger);
+      border:1px solid #efc3ba;
+      border-radius:12px;
+      padding:10px 12px;
+      margin-top:10px;
+      font-size:14px;
+    }
+    .fee-row,.credit-block{
+      border:1px dashed #9be5ef;
+      border-radius:13px;
+      padding:12px;
+      margin-top:10px;
+      background:#f2fcfe;
+    }
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+    button{
+      border:0;
+      border-radius:12px;
+      padding:9px 12px;
+      background:var(--accent);
+      color:white;
+      cursor:pointer;
+      font-weight:700;
+      font-size:14px;
+    }
+    button.secondary{background:#2d6f7b}
+    button.light{background:#d9f7fb;color:#17343a}
+    button.danger{background:var(--danger)}
+    button:hover{filter:brightness(.97)}
+    .editor{
+      min-height:120px;
+      border:1px solid #a6e8f2;
+      border-radius:12px;
+      padding:12px;
+      background:#fff;
+      outline:none;
+    }
+    .editor:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(12,192,223,.18)}
+    .output-tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab-btn{background:#d9f7fb;color:#17343a}
+    .tab-btn.active{background:var(--accent);color:#fff}
+    .outbox{display:none;padding:0 20px 20px}
+    .outbox.active{display:block}
+    .copybar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:14px 0 8px;flex-wrap:wrap}
+    .copybar h3{margin:0;font-size:16px}
+    pre, .preview{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#ffffff;
+      padding:16px;
+      min-height:160px;
+      white-space:normal;
+      word-break:break-word;
+      overflow:auto;
+      outline:none;
+    }
+    pre{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:13px;line-height:1.65;white-space:pre-wrap}
+    .preview:focus, pre:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(12,192,223,.18)}
+    .copy-content h2{font-size:24px;margin:0 0 12px;line-height:1.4;color:#17343a}
+    .copy-content h3{font-size:19px;margin:12px 0 10px;color:#078aa2;line-height:1.55}
+    .copy-content h4{font-size:17px;margin:22px 0 8px;color:#17343a;line-height:1.5}
+    .copy-content ol,.copy-content ul{padding-left:1.35em;margin:8px 0 14px}
+    .copy-content li{margin:5px 0}
+    .copy-content a{color:#078aa2;text-decoration:underline}
+    .title-only{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#ffffff;
+      padding:12px;
+      font-weight:800;
+      margin-top:10px;
+      outline:none;
+    }
+    .title-only:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(12,192,223,.18)}
+    .inline-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .eraser{padding:8px 10px;background:#d9f7fb;color:#17343a}
+    .hidden{display:none!important}
+    @media (max-width:980px){main{grid-template-columns:1fr;padding:14px}header{position:relative}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>點滿課程文案產生器</h1>
+  <p>填寫課程資料後，自動產生可編輯的文字預覽與後台原始碼版。原始碼不使用 &lt;p&gt;，清單使用 &lt;ul&gt; / &lt;ol&gt;。</p>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>課程資料</h2>
+      <button class="light" id="resetBtn" type="button">清空</button>
+    </div>
+    <div class="panel-body">
+      <details open>
+        <summary>1. 課程基本資訊</summary>
+        <div class="section">
+          <label>課程形式</label>
+          <select id="courseFormat">
+            <option value="實體">實體</option>
+            <option value="線上">線上</option>
+            <option value="實體／線上">實體／線上</option>
+          </select>
+
+          <label>課程標題</label>
+          <input id="courseTitle" type="text" placeholder="例如：長照服務常見法律風險與爭議處理實務" />
+
+          <label>積分類別</label>
+          <div class="checks">
+            <label class="chip"><input type="checkbox" id="creditLtc" checked />長照積分</label>
+            <label class="chip"><input type="checkbox" id="creditSw" />社工積分</label>
+          </div>
+          <div id="creditBlocks"></div>
+
+          <label>內文副標題（H4）</label>
+          <textarea id="bodySubheads" placeholder="請輸入文案副標題"></textarea>
+
+          <label>短介紹</label>
+          <div class="toolbar">
+            <button class="light" type="button" data-cmd="insertUnorderedList">點列式符號</button>
+            <button class="light" type="button" data-cmd="insertOrderedList">數字點列式符號</button>
+            <button class="light" type="button" data-cmd="bold">粗體</button>
+            <button class="light" type="button" id="clearIntro">清除短介紹</button>
+          </div>
+          <div id="introEditor" class="editor" contenteditable="true" aria-label="短介紹編輯器"></div>
+          <div class="help">可直接帶格式貼上文字，或以純文字進行編輯。</div>
+        </div>
+      </details>
+
+      <details open>
+        <summary>2. 課程主要資訊</summary>
+        <div class="section">
+          <label>課程連結</label>
+          <input id="courseUrl" type="url" placeholder="https://..." />
+
+          <label>課程費用</label>
+          <div class="checks">
+            <label class="chip fee-option"><input type="checkbox" id="feePersonal" checked />個人報名</label>
+            <label class="chip fee-option"><input type="checkbox" id="feeGroup" />團體報名</label>
+            <label class="chip fee-option"><input type="checkbox" id="feeEarly" />早鳥優惠</label>
+            <label class="chip"><input type="checkbox" id="feeFree" />免費</label>
+          </div>
+          <div id="feePersonalBox" class="fee-row">
+            <label>個人報名</label>
+            <input id="feePersonalValue" type="number" min="0" placeholder="例如：1500" />
+          </div>
+          <div id="feeGroupBox" class="fee-row hidden">
+            <label>團體報名：三人以上</label>
+            <input id="feeGroupValue" type="number" min="0" placeholder="例如：1200" />
+          </div>
+          <div id="feeEarlyBox" class="fee-row hidden">
+            <div class="grid2">
+              <div>
+                <label>早鳥個人價</label>
+                <input id="feeEarlyPersonalValue" type="number" min="0" placeholder="例如：999" />
+              </div>
+              <div>
+                <label>早鳥團報價（三人以上每人）</label>
+                <input id="feeEarlyGroupValue" type="number" min="0" placeholder="例如：899" />
+              </div>
+            </div>
+          </div>
+
+          <label>課程日期</label>
+          <input id="courseDate" type="date" />
+
+          <label>課程時間</label>
+          <div class="grid2">
+            <div>
+              <label class="small">開始時間</label>
+              <select id="startTime"></select>
+            </div>
+            <div>
+              <label class="small">結束時間</label>
+              <select id="endTime"></select>
+            </div>
+          </div>
+
+          <label>開課地點</label>
+          <select id="place">
+            <option value="中清教室">中清教室</option>
+            <option value="太平教室">太平教室</option>
+            <option value="Google Meet">Google Meet</option>
+            <option value="中清教室／Google Meet">中清教室／Google Meet</option>
+            <option value="太平教室／Google Meet">太平教室／Google Meet</option>
+            <option value="其他">其他</option>
+          </select>
+          <div id="placeOtherBox" class="hidden">
+            <label>其他開課地點／地址</label>
+            <input id="placeOther" type="text" placeholder="請填寫完整開課地點或地址" />
+          </div>
+          <div id="formatWarning" class="warning">課程形式與開課地點可能不一致，請確認是否需要調整。</div>
+
+          <label>主辦單位</label>
+          <select id="organizer">
+            <option value="丰鼎">丰鼎</option>
+            <option value="家安">家安</option>
+            <option value="其他">其他</option>
+          </select>
+          <div id="organizerOtherBox" class="hidden">
+            <label>其他主辦單位</label>
+            <input id="organizerOther" type="text" />
+          </div>
+
+          <label>協辦單位</label>
+          <input id="coOrganizer" type="text" value="社會識社創策略有限公司（點滿計畫課程平台）" />
+        </div>
+      </details>
+
+      <details>
+        <summary>3. 聯絡資訊</summary>
+        <div class="section">
+          <div class="inline-actions">
+            <label style="margin-right:auto">聯絡資訊</label>
+            <button class="eraser" type="button" id="clearContact">橡皮擦：清除預設</button>
+            <button class="light" type="button" id="restoreContact">還原預設</button>
+          </div>
+          <textarea id="contactInfo">官方LINE：https://lin.ee/XUPD2rb（或直接搜尋@skillmax）
+客服信箱：service@skillmax.com.tw</textarea>
+        </div>
+      </details>
+
+      <details>
+        <summary>4. 匯款資訊</summary>
+        <div class="section">
+          <label class="chip"><input type="checkbox" id="beclass" />BeClass金流</label>
+          <textarea id="bankInfo">銀行名稱：永豐銀行（807）
+帳　　號：012-018-00223617
+帳戶名稱：社會識社創策略有限公司</textarea>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>轉出內容</h2>
+      <div class="output-tabs">
+        <button class="tab-btn active" type="button" data-tab="tabPreview">文字預覽</button>
+        <button class="tab-btn" type="button" data-tab="tabHtml">原始碼</button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <div class="copybar">
+        <h3>課程標題</h3>
+        <button type="button" data-copy="titleOnly">點擊複製</button>
+      </div>
+      <div id="titleOnly" class="title-only" contenteditable="true"></div>
+    </div>
+
+    <div id="tabPreview" class="outbox active">
+      <div class="copybar">
+        <h3>文字預覽</h3>
+        <button type="button" data-copy="preview">點擊複製</button>
+      </div>
+      <div id="preview" class="preview copy-content" contenteditable="true"></div>
+    </div>
+
+    <div id="tabHtml" class="outbox">
+      <div class="copybar">
+        <h3>原始碼版</h3>
+        <button type="button" data-copy="htmlOutput">複製原始碼</button>
+      </div>
+      <pre id="htmlOutput" contenteditable="true"></pre>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const lineUrl = 'https://lin.ee/XUPD2rb';
+  const bulkLineUrl = 'https://lin.ee/p9gi1MQ';
+  const coOrganizerDefault = '社會識社創策略有限公司（點滿計畫課程平台）';
+  const contactDefault = '官方LINE：https://lin.ee/XUPD2rb（或直接搜尋@skillmax）\n客服信箱：service@skillmax.com.tw';
+
+  const organizerMap = {
+    '丰鼎':'丰瑄國際事業有限公司附設臺中市私立丰鼎居家長照機構',
+    '家安':'台灣家安社區關懷服務協會私立家安居家長照機構'
+  };
+  const addressMap = {
+    '中清教室':'台中市北區中清路一段447號7樓之一',
+    '太平教室':'台中市太平區中山路四段137號4樓',
+    'Google Meet':'',
+    '中清教室／Google Meet':'台中市北區中清路一段447號7樓之一',
+    '太平教室／Google Meet':'台中市太平區中山路四段137號4樓',
+    '其他':''
+  };
+  const suggestedFormatMap = {
+    '中清教室':'實體',
+    '太平教室':'實體',
+    'Google Meet':'線上',
+    '中清教室／Google Meet':'實體／線上',
+    '太平教室／Google Meet':'實體／線上',
+    '其他':''
+  };
+  const weekdays = ['日','一','二','三','四','五','六'];
+
+  function escapeHtml(str){
+    return String(str || '')
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'",'&#039;');
+  }
+  function normalizeEditorHtml(html){
+    html = (html || '').trim();
+    if(!html) return '';
+    html = html.replace(/\s?style="[^"]*"/gi,'');
+    html = html.replace(/\s?class="[^"]*"/gi,'');
+    html = html.replace(/<span[^>]*>/gi,'').replace(/<\/span>/gi,'');
+    html = html.replace(/<b>/gi,'<strong>').replace(/<\/b>/gi,'</strong>');
+    // 空白段落 -> 段落分隔符
+    html = html.replace(/<p>\s*<br>\s*<\/p>/gi,'__PARA__');
+    html = html.replace(/<div>\s*<br>\s*<\/div>/gi,'__PARA__');
+    // 一般 p/div 結尾 -> 換行
+    html = html.replace(/<p[^>]*>/gi,'').replace(/<\/p>/gi,'<br>');
+    html = html.replace(/<div[^>]*>/gi,'').replace(/<\/div>/gi,'<br>');
+    // 段落分隔符 -> 雙換行
+    html = html.replace(/__PARA__/g,'<br><br>');
+    // 超過兩個連續 br -> 壓成兩個（保留段落間距）
+    html = html.replace(/(<br>\s*){3,}/gi,'<br><br>');
+    html = html.replace(/<br>\s*(<(ul|ol|li|\/ul|\/ol|\/li)\b)/gi,'$1');
+    html = html.replace(/(<\/(ul|ol)>)\s*<br>/gi,'$1');
+    html = html.replace(/^<br>|<br>$/gi,'');
+    return html.trim();
+  }
+  function introHtmlFromEditor(){
+    const el = $('introEditor');
+    if(el.querySelector('ul,ol')) return normalizeEditorHtml(el.innerHTML);
+    const text = (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\r/g, '').trim();
+    if(!text) return '';
+    return text
+      .split(/\n\s*\n+/)
+      .map(p => escapeHtml(p.split(/\n+/).map(x => x.trim()).filter(Boolean).join('<br>')))
+      .filter(Boolean)
+      .join('<br><br>');
+  }
+  function textLinesToLis(text, linkLine=false){
+    const lines = String(text || '').split(/\n/).map(x=>x.trim()).filter(Boolean);
+    return lines.map(line => {
+      let safe = escapeHtml(line);
+      if(linkLine){
+        safe = safe.replace('https://lin.ee/XUPD2rb', `<a href="${lineUrl}" target="_blank">https://lin.ee/XUPD2rb</a>`);
+      }
+      return `  <li>${safe}</li>`;
+    }).join('\n');
+  }
+  function subheadHtml(){
+    const lines = $('bodySubheads').value.split(/\n/).map(x=>x.trim()).filter(Boolean);
+    if(!lines.length) return '';
+    return `<h4>${lines.map(escapeHtml).join('<br>')}</h4>`;
+  }
+  function initTimeSelects(){
+    const options = ['<option value="">--:--</option>'];
+    for(let h=0; h<24; h++){
+      for(let m=0; m<60; m+=5){
+        const v = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+        options.push(`<option value="${v}">${v}</option>`);
+      }
+    }
+    $('startTime').innerHTML = options.join('');
+    $('endTime').innerHTML = options.join('');
+  }
+  function formatDate(){
+    const val = $('courseDate').value;
+    if(!val) return '';
+    const d = new Date(val + 'T00:00:00');
+    return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${weekdays[d.getDay()]}）`;
+  }
+  function formatTime(){
+    const s = $('startTime').value;
+    const e = $('endTime').value;
+    if(s && e) return `${s}～${e}`;
+    if(s) return `${s}～`;
+    if(e) return `～${e}`;
+    return '';
+  }
+  function creditTypes(){
+    const arr=[];
+    if($('creditLtc').checked) arr.push('長照積分');
+    if($('creditSw').checked) arr.push('社工積分');
+    return arr;
+  }
+  function createCreditBlock(type){
+    const wrap = document.createElement('div');
+    wrap.className = 'credit-block';
+    wrap.dataset.type = type;
+    const isSw = type === '社工積分';
+    if(isSw){
+      wrap.innerHTML = `<strong>${type}</strong><div class="help">社工積分無須額外填寫積分資訊。</div>`;
+      return wrap;
+    }
+    wrap.innerHTML = `
+      <strong>${type}</strong>
+      <div class="grid2 ltc-status-row">
+        <div>
+          <label>積分申請狀態</label>
+          <select class="creditStatus">
+            <option value="積分申請中">積分申請中</option>
+            <option value="已有字號">已有字號</option>
+          </select>
+        </div>
+        <div class="creditCodeBox hidden">
+          <label>字號</label>
+          <input class="creditCode" type="text" placeholder="請輸入字號" />
+        </div>
+      </div>
+      <div class="grid3">
+        <div>
+          <label>主類別</label>
+          <select class="creditCat1">
+            <option value="專業">專業</option>
+            <option value="倫理">倫理</option>
+            <option value="品質">品質</option>
+            <option value="法規">法規</option>
+            <option value="共">共</option>
+          </select>
+        </div>
+        <div>
+          <label>次類別（非必選）</label>
+          <select class="creditCat2">
+            <option value="">不選</option>
+            <option value="消防">消防</option>
+            <option value="感管">感管</option>
+            <option value="緊急">緊急</option>
+            <option value="原民">原民</option>
+            <option value="多元">多元</option>
+            <option value="性別">性別</option>
+          </select>
+        </div>
+        <div>
+          <label>積分數</label>
+          <input class="creditPoints" type="text" placeholder="例如：1.2" />
+        </div>
+      </div>
+    `;
+    const status = wrap.querySelector('.creditStatus');
+    if(status){
+      status.addEventListener('change', () => {
+        wrap.querySelector('.creditCodeBox').classList.toggle('hidden', status.value !== '已有字號');
+        render();
+      });
+    }
+    wrap.querySelectorAll('input,select').forEach(el => el.addEventListener('input', render));
+    return wrap;
+  }
+  function syncCreditBlocks(){
+    const holder = $('creditBlocks');
+    const old = {};
+    holder.querySelectorAll('.credit-block').forEach(block => {
+      old[block.dataset.type] = {
+        status:block.querySelector('.creditStatus') ? block.querySelector('.creditStatus').value : '',
+        code:block.querySelector('.creditCode') ? block.querySelector('.creditCode').value : '',
+        cat1:block.querySelector('.creditCat1') ? block.querySelector('.creditCat1').value : '',
+        cat2:block.querySelector('.creditCat2') ? block.querySelector('.creditCat2').value : '',
+        points:block.querySelector('.creditPoints') ? block.querySelector('.creditPoints').value : ''
+      };
+    });
+    holder.innerHTML = '';
+    creditTypes().forEach(type => {
+      const block = createCreditBlock(type);
+      holder.appendChild(block);
+      if(old[type]){
+        const status = block.querySelector('.creditStatus');
+        if(status){
+          status.value = old[type].status || '積分申請中';
+          block.querySelector('.creditCode').value = old[type].code || '';
+          block.querySelector('.creditCodeBox').classList.toggle('hidden', status.value !== '已有字號');
+        }
+        if(block.querySelector('.creditCat1')) block.querySelector('.creditCat1').value = old[type].cat1 || '共';
+        if(block.querySelector('.creditCat2')) block.querySelector('.creditCat2').value = old[type].cat2 || '';
+        if(block.querySelector('.creditPoints')) block.querySelector('.creditPoints').value = old[type].points || '';
+      }
+    });
+  }
+  function getCredits(){
+    return Array.from(document.querySelectorAll('.credit-block')).map(block => {
+      if(block.dataset.type === '社工積分'){
+        return {type:'社工積分', status:'', code:'', cat1:'', cat2:'', points:'', display:'於課後申請（需求人數未達5人須由學員自行申請）', statusDisplay:''};
+      }
+      const statusEl = block.querySelector('.creditStatus');
+      const codeEl = block.querySelector('.creditCode');
+      const status = statusEl ? statusEl.value : '';
+      const code = codeEl ? codeEl.value.trim() : '';
+      const cat1 = block.querySelector('.creditCat1').value;
+      const cat2 = block.querySelector('.creditCat2').value;
+      const points = block.querySelector('.creditPoints').value.trim();
+      const pointText = points ? `${points}積分` : '__積分';
+      const display = cat2 ? `${cat1}／${cat2}／${pointText}` : `${cat1}${pointText}`;
+      const statusDisplay = status === '已有字號' ? `申請字號${code ? `：${code}` : ''}` : '積分申請中';
+      return {type:block.dataset.type, status, code, cat1, cat2, points, display, statusDisplay};
+    });
+  }
+  function titleSuffix(){
+    const types = creditTypes();
+    if(types.includes('長照積分') && types.includes('社工積分')) return '長照／社工積分課程';
+    if(types.includes('社工積分')) return '社工積分課程';
+    return '長照積分課程';
+  }
+  function creditTitleText(){
+    const credits = getCredits();
+    if(!credits.length) return '';
+    const ltc = credits.filter(c => c.type === '長照積分');
+    if(ltc.length) return ltc.map(c => c.display).join('；');
+    return '社工積分';
+  }
+  function titleText(){
+    const format = $('courseFormat').value || '課程形式';
+    const credit = creditTitleText() || '積分類別／積分數';
+    const title = $('courseTitle').value.trim() || '課程標題';
+    return `【${format}】${title}（${credit}）｜${titleSuffix()}`;
+  }
+  function moneyText(v){
+    v = String(v || '').trim();
+    return v ? `${v}元` : '___元';
+  }
+  function feeText(){
+    if($('feeFree').checked) return '免費';
+    const personal = $('feePersonal').checked;
+    const group = $('feeGroup').checked;
+    const early = $('feeEarly').checked;
+
+    if(early){
+      if(group && !personal){
+        return '早鳥團報價須同時勾選個人報名';
+      }
+      if(personal && group){
+        return `早鳥優惠價個人${moneyText($('feeEarlyPersonalValue').value)}、團報三人以上每人${moneyText($('feeEarlyGroupValue').value)}（原價${moneyText($('feePersonalValue').value)}／${moneyText($('feeGroupValue').value)}）`;
+      }
+      if(personal){
+        return `原價${moneyText($('feePersonalValue').value)}，早鳥優惠價${moneyText($('feeEarlyPersonalValue').value)}`;
+      }
+      return '___元';
+    }
+
+    if(personal && group){
+      return `個人報名${moneyText($('feePersonalValue').value)}、三人以上每人${moneyText($('feeGroupValue').value)}`;
+    }
+    if(personal) return moneyText($('feePersonalValue').value);
+    if(group) return `三人以上每人${moneyText($('feeGroupValue').value)}`;
+    return '___元';
+  }
+  function shouldShowBulkLine(){
+    return !$('feeFree').checked && $('feeGroup').checked;
+  }
+  function organizerText(){
+    const val = $('organizer').value;
+    if(val === '其他') return $('organizerOther').value.trim();
+    return organizerMap[val] || '';
+  }
+  function creditInfoText(){
+    const credits = getCredits();
+    if(!credits.length) return '';
+    return credits.map(c => {
+      if(c.type === '長照積分'){
+        const suffix = c.statusDisplay ? `／${c.statusDisplay}` : '';
+        return `${c.display}${suffix}`;
+      }
+      return `${c.type}：${c.display}`;
+    }).join('\n');
+  }
+  function creditInfoHtml(){
+    return creditInfoText().split('\n').map(x=>escapeHtml(x)).join('<br>');
+  }
+  function courseReminderHtml(){
+    const hasSw = $('creditSw').checked;
+    const items = ['報名人數未達5人不開班，詳細處理辦法將另以信件通知'];
+    if(hasSw){
+      items.push('社工積分申請人數如未達5人，點滿計畫將不提供團體送件服務，學員須於課後自行個人申請');
+    }
+    items.push('為維護教學品質及講師智慧財產權，本課程將不提供講義及回放錄影。課程中請勿錄影、錄音或拍照。如有擾亂課程秩序、未經講師許可錄音錄影等行為，將依情節嚴重程度逕行退訓，且不另退費。');
+    items.push('如當日因天災等不可抗力因素致停班停課時，課程將延期舉辦，並另行通知。');
+    items.push(`完課證書將於課後1週左右以信件方式寄送至學員提供之聯絡信箱，如超過2週仍未收到證書，請加入<a href="${lineUrl}" target="_blank">點滿計畫客服LINE</a>為您查詢。`);
+    return `<ol>\n${items.map(x=>`  <li>${x}</li>`).join('\n')}\n</ol>`;
+  }
+  function creditReminderHtml(){
+    const onlySw = $('creditSw').checked && !$('creditLtc').checked;
+    const both = $('creditSw').checked && $('creditLtc').checked;
+    let first = '實體課程學員請務必攜帶證件備查，並由本人全程參與；線上課程學員則須以本名登入教室、按時簽到退及測驗，並全程開啟鏡頭，完課後方可取得完訓證書及長照積分認證。';
+    let second = '課程期間（包含午休）均不可接案服務，若經查有接案服務等情況，積分認可單位將撤銷學員結訓資格與課程積分申請。';
+    let fourth = '積分審核時間約2～4週，實際結果依衛福部積分認可單位及積分系統登錄結果為主。';
+    if(onlySw){
+      first = '實體課程學員請務必攜帶證件備查，並由本人全程參與；線上課程學員則須以本名登入教室、按時簽到退及測驗，並全程開啟鏡頭，完課後方可取得完訓證書。';
+      second = '課程期間（包含午休）均不可接案服務，若經查有接案服務等情況，將影響學員完課資格。';
+      fourth = '社工積分實際審核結果，依認可單位審定結果為主。';
+    } else if(both){
+      first = '實體課程學員請務必攜帶證件備查，並由本人全程參與；線上課程學員則須以本名登入教室、按時簽到退及測驗，並全程開啟鏡頭，完課後方可取得完訓證書，並依各積分認可單位審核結果取得相關積分認證。';
+      fourth = '積分審核時間依各認可單位作業期程為主，實際結果依認可單位及積分系統登錄結果為主。';
+    }
+    const items = [first, second, '當日勿遲到、早退、請假，全程參與課程，並依規定完成現場簽到、退，請勿代簽。', fourth];
+    return `<ol>\n${items.map(x=>`  <li>${escapeHtml(x)}</li>`).join('\n')}\n</ol>`;
+  }
+  function purchaseReminderHtml(){
+    const items = [
+      `完成付費後請加入<a href="${lineUrl}" target="_blank">點滿計畫客服LINE</a>，由客服人員為您確認報名狀態。`,
+      '實體／線上課前通知信件，將於各場次開課前1～3日，寄至學員填寫之聯絡信箱（內含實體教室地址說明／線上教室連結），敬請多加留意。如電子信箱無法收信或須變更，請盡速與客服人員聯繫。',
+      '課程因具備時效性，僅受理開課日前 3 天（不含開課當天）提出的退費申請。開課日 3 天內將不再受理退課，亦不提供退款。退費申請須知如下：（1）信用卡付款：來信告知後金流系統會通知發卡金融機構退刷處理，將於下期帳單顯示退回金額。（2）實體或虛擬 ATM 轉帳：金流系統無法直接退款，須另外於信件提供「本人姓名」存簿封面附件，我們將盡速將款項匯至您的帳戶。ATM退款會代為收取金流及行政處理費，計算方式為 課程售價 x 1.0% + 20元（無條件進位）。',
+      '團體優惠須達3人以上方可適用。如有因學員取消報名，導致實際參與人數未達3人之情形，則該團體將不再符合團體優惠條件；剩餘已報名學員須依原價計算課程費用，並補足優惠價格差額。'
+    ];
+    return `<ol>\n${items.map(x=>`  <li>${x}</li>`).join('\n')}\n</ol>`;
+  }
+  function buildHtml(){
+    const title = escapeHtml(titleText());
+    const creditTitle = escapeHtml(creditTitleText() || '積分類別／積分數');
+    const subheads = subheadHtml();
+    const intro = introHtmlFromEditor();
+    const courseDateTime = [formatDate(), formatTime()].filter(Boolean).join(' ');
+    const place = $('place').value;
+    const placeDisplay = place === '其他' ? ($('placeOther').value.trim() || '其他開課地點／地址') : place;
+    const address = place === '其他' ? '' : addressMap[place];
+    const addressPart = address ? `<br>上課地址：${escapeHtml(address)}` : '';
+    const feeBulkPart = shouldShowBulkLine() ? `<br>6人（含）以上報名請洽<a href="${bulkLineUrl}" target="_blank">客服人員</a>取得優惠報價` : '';
+    const beclassLi = $('beclass').checked ? `  <li>本公司已完成Beclass金流註冊，亦可直接使用Beclass內建金流繳費</li>\n` : '';
+    const contactLis = textLinesToLis($('contactInfo').value, true);
+    const bankLis = textLinesToLis($('bankInfo').value);
+
+    return `<div class="copy-content">
+<h2>${title}</h2>
+<br>
+<h3>${creditTitle}</h3>
+<br><br>
+${subheads ? subheads + '\n<br>\n' : ''}${intro ? intro + '\n<br>\n' : ''}<h4>課程基本資訊</h4>
+<ul>
+  <li>報名連結：${escapeHtml($('courseUrl').value.trim())}</li>
+  <li>課程費用：${escapeHtml(feeText())}${feeBulkPart}</li>
+  <li>課程時間：${escapeHtml(courseDateTime)}</li>
+  <li>課程形式：${escapeHtml($('courseFormat').value)}</li>
+  <li>開課地點：${escapeHtml(placeDisplay)}${addressPart}</li>
+  <li>長照積分：${creditInfoHtml()}</li>
+  <li>主辦單位：${escapeHtml(organizerText())}</li>
+  <li>協辦單位：${escapeHtml($('coOrganizer').value.trim() || coOrganizerDefault)}</li>
+</ul>
+<h4>聯絡資訊</h4>
+<ul>
+${contactLis}
+</ul>
+<h4>匯款資訊</h4>
+<ul>
+${beclassLi}${bankLis}
+</ul>
+<h4>課程提醒</h4>
+${courseReminderHtml()}
+<h4>積分提醒</h4>
+${creditReminderHtml()}
+<h4>購課提醒</h4>
+${purchaseReminderHtml()}
+</div>`;
+  }
+  function syncFeeBoxes(){
+    const free = $('feeFree').checked;
+    ['feePersonal','feeGroup','feeEarly'].forEach(id => {
+      $(id).disabled = free;
+      if(free) $(id).checked = false;
+      const chip = $(id).closest('.chip');
+      if(chip) chip.classList.toggle('disabled', free);
+    });
+    $('feePersonalBox').classList.toggle('hidden', free || !$('feePersonal').checked);
+    $('feeGroupBox').classList.toggle('hidden', free || !$('feeGroup').checked);
+    $('feeEarlyBox').classList.toggle('hidden', free || !$('feeEarly').checked);
+    const earlyGroupWrap = $('feeEarlyGroupValue') ? $('feeEarlyGroupValue').closest('div') : null;
+    if(earlyGroupWrap) earlyGroupWrap.classList.toggle('hidden', !$('feeGroup').checked);
+  }
+  function syncPlace(){
+    $('placeOtherBox').classList.toggle('hidden', $('place').value !== '其他');
+  }
+  function syncOrganizer(){
+    $('organizerOtherBox').classList.toggle('hidden', $('organizer').value !== '其他');
+  }
+  function checkFormatWarning(){
+    const recommended = suggestedFormatMap[$('place').value];
+    $('formatWarning').style.display = recommended && recommended !== $('courseFormat').value ? 'block' : 'none';
+  }
+  function render(){
+    syncFeeBoxes();
+    syncPlace();
+    syncOrganizer();
+    checkFormatWarning();
+    const html = buildHtml();
+    $('titleOnly').textContent = titleText();
+    $('preview').innerHTML = html;
+    $('htmlOutput').textContent = html;
+  }
+
+  function editorHasContent(el){
+    return !!(el.innerText || '').trim() || !!el.querySelector('li');
+  }
+  function visibleRequiredValue(id, label, missing){
+    const el = $(id);
+    if(!el) return;
+    if(el.closest('.hidden')) return;
+    if(el.disabled) return;
+    if(!String(el.value || '').trim()) missing.push(label);
+  }
+  function validateRequired(mode){
+    const missing = [];
+    if(!$('courseFormat').value) missing.push('課程形式');
+    if(!$('courseTitle').value.trim()) missing.push('課程標題');
+    if(!creditTypes().length) missing.push('積分類別');
+    getCredits().forEach(c => {
+      if(c.type === '長照積分'){
+        if(!c.cat1) missing.push('長照積分類別1');
+        if(!c.points) missing.push('長照積分數');
+        if(c.status === '已有字號' && !c.code) missing.push('長照積分字號');
+      }
+    });
+    if(!$('bodySubheads').value.trim()) missing.push('內文副標題');
+    if(!editorHasContent($('introEditor'))) missing.push('短介紹');
+    visibleRequiredValue('courseUrl','課程連結', missing);
+
+    if($('feeFree').checked){
+      // 免費不用填價格
+    }else if($('feeEarly').checked){
+      if($('feeGroup').checked && !$('feePersonal').checked){
+        alert('僅選早鳥優惠＋團體報名時無法轉出，請同時勾選個人報名。');
+        return false;
+      }
+      if($('feePersonal').checked) {
+        visibleRequiredValue('feePersonalValue','個人報名費用', missing);
+        visibleRequiredValue('feeEarlyPersonalValue','早鳥個人價', missing);
+      }
+      if($('feeGroup').checked) {
+        visibleRequiredValue('feeGroupValue','團體報名費用', missing);
+        visibleRequiredValue('feeEarlyGroupValue','早鳥團報價', missing);
+      }
+      if(!$('feePersonal').checked && !$('feeGroup').checked) missing.push('課程費用');
+    }else{
+      if($('feePersonal').checked) visibleRequiredValue('feePersonalValue','個人報名費用', missing);
+      if($('feeGroup').checked) visibleRequiredValue('feeGroupValue','團體報名費用', missing);
+      if(!$('feePersonal').checked && !$('feeGroup').checked) missing.push('課程費用');
+    }
+    visibleRequiredValue('courseDate','課程日期', missing);
+    visibleRequiredValue('startTime','開始時間', missing);
+    visibleRequiredValue('endTime','結束時間', missing);
+    if(!$('place').value) missing.push('開課地點');
+    if($('place').value === '其他' && !$('placeOther').value.trim()) missing.push('其他開課地點／地址');
+    if(!$('organizer').value) missing.push('主辦單位');
+    if($('organizer').value === '其他' && !$('organizerOther').value.trim()) missing.push('其他主辦單位');
+    visibleRequiredValue('coOrganizer','協辦單位', missing);
+    if(!$('contactInfo').value.trim()) missing.push('聯絡資訊');
+    if(!$('bankInfo').value.trim()) missing.push('匯款資訊');
+
+    if(missing.length){
+      alert('以下欄位尚未填寫完成：\n\n' + [...new Set(missing)].join('\n'));
+      return false;
+    }
+    return true;
+  }
+
+  async function copyRichFromPreview(btn){
+    const html = $('preview').innerHTML;
+    const text = $('preview').innerText;
+    try{
+      if(navigator.clipboard && window.ClipboardItem){
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], {type:'text/html'}),
+            'text/plain': new Blob([text], {type:'text/plain'})
+          })
+        ]);
+      }else{
+        await navigator.clipboard.writeText(text);
+      }
+      flashCopied(btn);
+    }catch(err){
+      alert('複製失敗，請手動選取內容複製。');
+    }
+  }
+  async function copyPlain(id, btn){
+    const text = id === 'htmlOutput' ? $('htmlOutput').textContent : $(id).textContent;
+    try{
+      await navigator.clipboard.writeText(text);
+      flashCopied(btn);
+    }catch(err){
+      alert('複製失敗，請手動選取內容複製。');
+    }
+  }
+  function flashCopied(btn){
+    const original = btn.textContent;
+    btn.textContent = '已複製';
+    setTimeout(()=>btn.textContent=original, 900);
+  }
+
+  initTimeSelects();
+  document.querySelectorAll('input,select,textarea').forEach(el => {
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+  $('creditLtc').addEventListener('change', () => { syncCreditBlocks(); render(); });
+  $('creditSw').addEventListener('change', () => { syncCreditBlocks(); render(); });
+  $('introEditor').addEventListener('input', render);
+  document.querySelectorAll('[data-cmd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('introEditor').focus();
+      document.execCommand(btn.dataset.cmd, false, null);
+      render();
+    });
+  });
+  $('clearIntro').addEventListener('click', () => { $('introEditor').innerHTML=''; render(); });
+  $('clearContact').addEventListener('click', () => { $('contactInfo').value=''; render(); });
+  $('restoreContact').addEventListener('click', () => { $('contactInfo').value=contactDefault; render(); });
+  $('resetBtn').addEventListener('click', () => {
+    if(!confirm('確定要清空目前填寫內容？')) return;
+    document.querySelectorAll('input[type="text"],input[type="number"],input[type="url"],input[type="date"]').forEach(i => i.value='');
+    ['startTime','endTime'].forEach(id => $(id).value='');
+    $('courseFormat').value='實體';
+    $('place').value='中清教室';
+    $('placeOther').value='';
+    $('organizer').value='丰鼎';
+    $('creditLtc').checked=true;
+    $('creditSw').checked=false;
+    $('feePersonal').checked=true;
+    $('feeGroup').checked=false;
+    $('feeEarly').checked=false;
+    $('feeFree').checked=false;
+    $('beclass').checked=false;
+    $('coOrganizer').value=coOrganizerDefault;
+    $('contactInfo').value=contactDefault;
+    $('bankInfo').value='銀行名稱：永豐銀行（807）\n帳　　號：012-018-00223617\n帳戶名稱：社會識社創策略有限公司';
+    $('introEditor').innerHTML='';
+    $('bodySubheads').value='';
+    syncCreditBlocks();
+    render();
+  });
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.outbox').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      $(btn.dataset.tab).classList.add('active');
+    });
+  });
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.copy;
+      if(id === 'titleOnly' || id === 'preview'){
+        if(!validateRequired(id)) return;
+      }
+      if(id === 'preview') return copyRichFromPreview(btn);
+      return copyPlain(id, btn);
+    });
+  });
+  syncCreditBlocks();
+  render();
+})();
+</script>
+</body>
+</html>
